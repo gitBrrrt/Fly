@@ -59,7 +59,7 @@ stroke(button)
 
 local speedBox = new("TextBox", textProps({
     Size = UDim2.new(1, -12, 0, 24), Position = UDim2.new(0, 6, 0, 62),
-    Text = "60", PlaceholderText = "1 - 100", ClearTextOnFocus = false,
+    Text = "60", PlaceholderText = "1 - 10000", ClearTextOnFocus = false,
     BackgroundTransparency = 0.25,
 }), frame)
 stroke(speedBox)
@@ -157,12 +157,12 @@ end)
 -- скорость меняется сразу, пока печатаешь
 speedBox:GetPropertyChangedSignal("Text"):Connect(function()
     local n = tonumber(speedBox.Text)
-    if n then speed = math.clamp(n, 1, 100) end
+    if n then speed = math.clamp(n, 1, 10000) end
 end)
 
 speedBox.FocusLost:Connect(function()
     local n = tonumber(speedBox.Text)
-    if n then speed = math.clamp(n, 1, 100) end
+    if n then speed = math.clamp(n, 1, 10000) end
     speedBox.Text = tostring(speed)
 end)
 
