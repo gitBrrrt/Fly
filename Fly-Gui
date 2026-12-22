@@ -211,3 +211,49 @@ gui.Destroying:Connect(function()
     respawn:Disconnect()
     walkLoop:Disconnect()
 end)
+
+-- СКРЫТИЕ GUI: квадратная кнопка или клавиша RightShift
+local hideButton = new("ImageButton", {
+    Size = UDim2.new(0, 36, 0, 36), Position = UDim2.new(0.5, -18, 0.02, 0),
+    Image = IMAGE_ID, ScaleType = Enum.ScaleType.Crop,
+    BackgroundColor3 = PURPLE, BorderSizePixel = 0,
+}, gui)
+stroke(hideButton)
+
+local function toggleGui()
+    frame.Visible = not frame.Visible
+end
+
+-- кнопку можно двигать; короткое нажатие скрывает или показывает окно
+local press, pressStart, buttonStart, moved
+hideButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        press, pressStart, buttonStart, moved = input, input.Position, hideButton.Position, false
+    end
+end)
+local hideMove = UserInputService.InputChanged:Connect(function(input)
+    if not press then return end
+    if input == press or (press.UserInputType == Enum.UserInputType.MouseButton1
+        and input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local d = input.Position - pressStart
+        if d.Magnitude > 5 then moved = true end
+        if moved then
+            hideButton.Position = UDim2.new(buttonStart.X.Scale, buttonStart.X.Offset + d.X,
+                buttonStart.Y.Scale, buttonStart.Y.Offset + d.Y)
+        end
+    end
+end)
+local hideEnd = UserInputService.InputEnded:Connect(function(input)
+    if input ~= press then return end
+    press = nil
+    if not moved then toggleGui() end
+end)
+local hideKey = UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.RightShift then toggleGui() end
+end)
+gui.Destroying:Connect(function()
+    hideMove:Disconnect()
+    hideEnd:Disconnect()
+    hideKey:Disconnect()
+end)
