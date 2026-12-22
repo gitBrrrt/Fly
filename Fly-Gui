@@ -1,16 +1,16 @@
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 
--- НАСТРОЙКИ
-local TITLE = "My Hub"
 local IMAGE_ID = "rbxthumb://type=Asset&id=73552351849290&w=420&h=420"
 local WHITE = Color3.fromRGB(255, 255, 255)
 local PURPLE = Color3.fromRGB(35, 15, 55)
 
-local old = playerGui:FindFirstChild("MyHub")
+local old = playerGui:FindFirstChild("FlyGui")
 if old then old:Destroy() end
 
 local function new(class, props, parent)
@@ -24,178 +24,81 @@ local function stroke(obj)
     new("UIStroke", {Color = WHITE, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, obj)
 end
 
-local gui = new("ScreenGui", {
-    Name = "MyHub", ResetOnSpawn = false, DisplayOrder = 999,
-    ZIndexBehavior = Enum.ZIndexBehavior.Global,
-}, playerGui)
+-- GUI
+local gui = new("ScreenGui", {Name = "FlyGui", ResetOnSpawn = false, DisplayOrder = 999}, playerGui)
 
--- Перетаскивание (мышь и палец), короткое нажатие = клик
-local function draggable(handle, target, onClick)
-    local active, start, origin, moved
-    handle.Active = true
-    handle.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-            active, start, origin, moved = input, input.Position, target.Position, false
-        end
-    end)
-    local changed = UserInputService.InputChanged:Connect(function(input)
-        if not active then return end
-        local isMouse = active.UserInputType == Enum.UserInputType.MouseButton1
-            and input.UserInputType == Enum.UserInputType.MouseMovement
-        if input ~= active and not isMouse then return end
-        local d = input.Position - start
-        if d.Magnitude > 5 then moved = true end
-        if moved then
-            target.Position = UDim2.new(origin.X.Scale, origin.X.Offset + d.X, origin.Y.Scale, origin.Y.Offset + d.Y)
-        end
-    end)
-    local ended = UserInputService.InputEnded:Connect(function(input)
-        if input ~= active then return end
-        active = nil
-        if not moved and onClick then onClick() end
-    end)
-    gui.Destroying:Connect(function()
-        changed:Disconnect()
-        ended:Disconnect()
-    end)
-end
-
--- ОКНО
-local main = new("Frame", {
-    Size = UDim2.new(0, 230, 0, 150), Position = UDim2.new(0.5, -115, 0.5, -75),
-    BackgroundTransparency = 1, BorderSizePixel = 0,
+local frame = new("Frame", {
+    Size = UDim2.new(0, 120, 0, 154), Position = UDim2.new(0, 20, 0.5, -77),
+    BackgroundColor3 = PURPLE, BorderSizePixel = 0, Active = true,
 }, gui)
-stroke(main)
+stroke(frame)
 
 new("ImageLabel", {
-    Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
-    Image = IMAGE_ID, ScaleType = Enum.ScaleType.Crop, ZIndex = 1,
-}, main)
+    Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = IMAGE_ID,
+    ImageColor3 = Color3.fromRGB(125, 105, 150), ScaleType = Enum.ScaleType.Crop,
+}, frame)
 
-new("Frame", {
-    Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = PURPLE,
-    BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 2,
-}, main)
-
-local header = new("Frame", {
-    Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PURPLE,
-    BorderSizePixel = 0, ZIndex = 6,
-}, main)
-
-new("TextLabel", {
-    Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = TITLE,
-    TextColor3 = WHITE, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 7,
-}, header)
-
-draggable(header, main)
-
-local function scroller(position, size, parent)
-    local s = new("ScrollingFrame", {
-        Position = position, Size = size, BackgroundTransparency = 1, BorderSizePixel = 0,
-        ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y,
-        CanvasSize = UDim2.new(), ZIndex = 3,
-    }, parent)
-    new("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, s)
-    new("UIPadding", {
-        PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2),
-        PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6),
-    }, s)
-    return s
+local function textProps(props)
+    props.BackgroundColor3 = PURPLE
+    props.BorderSizePixel = 0
+    props.TextColor3 = WHITE
+    props.Font = Enum.Font.GothamBold
+    props.TextSize = props.TextSize or 11
+    return props
 end
 
-local tabList = scroller(UDim2.new(0, 4, 0, 34), UDim2.new(0, 90, 0, 112), main)
+local title = new("TextLabel", textProps({
+    Size = UDim2.new(1, 0, 0, 24), Text = "FLY", TextSize = 13, Active = true,
+}), frame)
 
--- ЭЛЕМЕНТЫ
-local function addButton(parent, text, callback, height)
-    local b = new("TextButton", {
-        Size = UDim2.new(1, 0, 0, height or 22), BackgroundTransparency = 1,
-        BorderSizePixel = 0, Text = text, TextColor3 = WHITE, TextSize = 10,
-        TextStrokeTransparency = 0.3, Font = Enum.Font.GothamBold, ZIndex = 5,
-    }, parent)
-    new("ImageLabel", {
-        Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = PURPLE, BorderSizePixel = 0,
-        Image = IMAGE_ID, ImageColor3 = Color3.fromRGB(125, 105, 150),
-        ScaleType = Enum.ScaleType.Crop, ZIndex = 4,
-    }, b)
-    stroke(b)
-    if callback then
-        b.Activated:Connect(function() callback(b) end)
+local button = new("TextButton", textProps({
+    Size = UDim2.new(1, -12, 0, 26), Position = UDim2.new(0, 6, 0, 30),
+    Text = "FLY: OFF", BackgroundTransparency = 0.25,
+}), frame)
+stroke(button)
+
+local speedBox = new("TextBox", textProps({
+    Size = UDim2.new(1, -12, 0, 24), Position = UDim2.new(0, 6, 0, 62),
+    Text = "60", PlaceholderText = "1 - 100", ClearTextOnFocus = false,
+    BackgroundTransparency = 0.25,
+}), frame)
+stroke(speedBox)
+
+-- Перетаскивание за заголовок
+local dragInput, dragStart, startPos
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput, dragStart, startPos = input, input.Position, frame.Position
     end
-    return b
-end
+end)
+local dragMove = UserInputService.InputChanged:Connect(function(input)
+    if not dragInput then return end
+    if input == dragInput or (dragInput.UserInputType == Enum.UserInputType.MouseButton1
+        and input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local d = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+    end
+end)
+local dragEnd = UserInputService.InputEnded:Connect(function(input)
+    if input == dragInput then dragInput = nil end
+end)
 
-local function addLabel(parent, text)
-    local l = new("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = PURPLE, BackgroundTransparency = 0.25,
-        BorderSizePixel = 0, Text = " " .. text, TextColor3 = WHITE, TextSize = 9,
-        Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 5,
-    }, parent)
-    stroke(l)
-    return l
-end
-
-local function addToggle(parent, text, callback)
-    local on = false
-    addButton(parent, text .. ": OFF", function(b)
-        on = not on
-        b.Text = text .. (on and ": ON" or ": OFF")
-        callback(on)
-    end)
-end
-
-local function addInput(parent, placeholder, callback)
-    local box = new("TextBox", {
-        Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = PURPLE, BackgroundTransparency = 0.25,
-        BorderSizePixel = 0, Text = "", PlaceholderText = placeholder,
-        PlaceholderColor3 = Color3.fromRGB(190, 190, 190), TextColor3 = WHITE,
-        TextSize = 10, Font = Enum.Font.GothamBold, ClearTextOnFocus = false, ZIndex = 5,
-    }, parent)
-    stroke(box)
-    box.FocusLost:Connect(function() callback(box.Text) end)
-end
-
-local pages = {}
-local function createTab(name)
-    local page = scroller(UDim2.new(0, 96, 0, 34), UDim2.new(1, -98, 0, 112), main)
-    page.Visible = #pages == 0
-    table.insert(pages, page)
-    addButton(tabList, name, function()
-        for _, p in ipairs(pages) do p.Visible = p == page end
-    end, 19)
-    return page
-end
-
--- ВКЛАДКИ (здесь добавляй свои функции)
-local home = createTab("Home")
-addLabel(home, "User: " .. player.Name)
-addLabel(home, "Display: " .. player.DisplayName)
-addLabel(home, "ID: " .. player.UserId)
-
-local tools = createTab("Main")
-
--- ПОЛЁТ (кнопка FLY или клавиша F)
--- ПК: WASD, Space вверх, LeftCtrl вниз. Телефон: джойстик, высота по наклону камеры
-local RunService = game:GetService("RunService")
-local controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
-local flySpeed = 60
-local flight -- данные текущего полёта
-local flyButton
+-- ПОЛЁТ
+local speed = 60
+local flight
 
 local function stopFly()
     local f = flight
     if not f then return end
     flight = nil
     f.loop:Disconnect()
-    f.velocity:Destroy()
-    f.align:Destroy()
-    f.attachment:Destroy()
     if f.animate then f.animate.Enabled = true end
     f.root.AssemblyLinearVelocity = Vector3.zero
+    f.root.AssemblyAngularVelocity = Vector3.zero
     f.humanoid.PlatformStand = false
     f.humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-    flyButton.Text = "FLY: OFF"
+    button.Text = "FLY: OFF"
 end
 
 local function startFly()
@@ -204,26 +107,16 @@ local function startFly()
     local root = char and char:FindFirstChild("HumanoidRootPart")
     if not root or not humanoid or humanoid.Health <= 0 then return end
 
-    -- стойка "смирно": выключаем анимации, тело остаётся прямым
+    -- стойка "смирно"
     local animate = char:FindFirstChild("Animate")
     if animate then animate.Enabled = false end
     humanoid.Sit = false
     humanoid.PlatformStand = true
 
-    local attachment = new("Attachment", {}, root)
-    local velocity = new("LinearVelocity", {
-        Attachment0 = attachment, RelativeTo = Enum.ActuatorRelativeTo.World,
-        MaxForce = math.huge, VectorVelocity = Vector3.zero,
-    }, root)
-    local align = new("AlignOrientation", {
-        Attachment0 = attachment, Mode = Enum.OrientationAlignmentMode.OneAttachment,
-        RigidityEnabled = true, CFrame = root.CFrame.Rotation,
-    }, root)
+    flight = {humanoid = humanoid, root = root, animate = animate}
+    local position = root.Position
 
-    flight = {humanoid = humanoid, root = root, animate = animate,
-        attachment = attachment, velocity = velocity, align = align}
-
-    flight.loop = RunService.RenderStepped:Connect(function()
+    flight.loop = RunService.Heartbeat:Connect(function(dt)
         if humanoid.Health <= 0 or not root.Parent then
             stopFly()
             return
@@ -245,47 +138,76 @@ local function startFly()
             if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
         end
 
-        -- скорость задаётся сразу, без разгона и скольжения
-        velocity.VectorVelocity = dir.Magnitude > 0.05 and dir.Unit * flySpeed or Vector3.zero
-
-        -- всегда ровно вертикально, лицом туда, куда смотрит камера
-        local flat = Vector3.new(cam.LookVector.X, 0, cam.LookVector.Z)
-        if flat.Magnitude > 0.01 then
-            align.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+        -- как TPWALK: каждый кадр переносим персонажа на шаг вперёд
+        if dir.Magnitude > 0.05 then
+            position += dir.Unit * speed * dt
         end
+        root.CFrame = CFrame.new(position) * cam.Rotation
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
     end)
 
-    flyButton.Text = "FLY: ON"
+    button.Text = "FLY: ON"
 end
 
-local function toggleFly()
+button.Activated:Connect(function()
     if flight then stopFly() else startFly() end
-end
-
-flyButton = addButton(tools, "FLY: OFF", toggleFly)
-addInput(tools, "Speed (60)", function(text)
-    local n = tonumber(text)
-    if n then flySpeed = math.clamp(n, 1, 500) end
 end)
 
-local flyKey = UserInputService.InputBegan:Connect(function(input, processed)
-    if not processed and input.KeyCode == Enum.KeyCode.F then toggleFly() end
+-- скорость меняется сразу, пока печатаешь
+speedBox:GetPropertyChangedSignal("Text"):Connect(function()
+    local n = tonumber(speedBox.Text)
+    if n then speed = math.clamp(n, 1, 100) end
 end)
+
+speedBox.FocusLost:Connect(function()
+    local n = tonumber(speedBox.Text)
+    if n then speed = math.clamp(n, 1, 100) end
+    speedBox.Text = tostring(speed)
+end)
+
+-- TPWALK (скорость от 1 до 100)
+local walkSpeed = 20
+local walking = false
+
+local walkButton = new("TextButton", textProps({
+    Size = UDim2.new(1, -12, 0, 26), Position = UDim2.new(0, 6, 0, 92),
+    Text = "TPWALK: OFF", BackgroundTransparency = 0.25,
+}), frame)
+stroke(walkButton)
+
+local walkBox = new("TextBox", textProps({
+    Size = UDim2.new(1, -12, 0, 24), Position = UDim2.new(0, 6, 0, 124),
+    Text = "20", PlaceholderText = "1 - 100", ClearTextOnFocus = false,
+    BackgroundTransparency = 0.25,
+}), frame)
+stroke(walkBox)
+
+walkButton.Activated:Connect(function()
+    walking = not walking
+    walkButton.Text = walking and "TPWALK: ON" or "TPWALK: OFF"
+end)
+
+walkBox.FocusLost:Connect(function()
+    local n = tonumber(walkBox.Text)
+    if n then walkSpeed = math.clamp(n, 1, 100) end
+    walkBox.Text = tostring(walkSpeed)
+end)
+
+local walkLoop = RunService.Heartbeat:Connect(function(dt)
+    if not walking or flight then return end
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum and hum.Health > 0 and hum.MoveDirection.Magnitude > 0 then
+        char:TranslateBy(hum.MoveDirection * walkSpeed * dt)
+    end
+end)
+
 local respawn = player.CharacterAdded:Connect(stopFly)
 gui.Destroying:Connect(function()
     stopFly()
-    flyKey:Disconnect()
+    dragMove:Disconnect()
+    dragEnd:Disconnect()
     respawn:Disconnect()
+    walkLoop:Disconnect()
 end)
-
-local settings = createTab("Settings")
-addButton(settings, "Close GUI", function() gui:Destroy() end)
-
--- Кнопка открытия и закрытия окна
-local toggle = new("ImageButton", {
-    Size = UDim2.new(0, 36, 0, 36), Position = UDim2.new(0.5, -18, 0.02, 0),
-    Image = IMAGE_ID, ScaleType = Enum.ScaleType.Crop, BackgroundColor3 = PURPLE,
-    BorderSizePixel = 0, ZIndex = 10,
-}, gui)
-stroke(toggle)
-draggable(toggle, toggle, function() main.Visible = not main.Visible end)
